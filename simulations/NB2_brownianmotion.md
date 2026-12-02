@@ -48,7 +48,16 @@ Als model gaan we uit van een deel van het volume van een fietsband die onder ee
 ```
 
 ```{solution} ex-recap-1
-### YOUR CODE HERE ###
+De algemene gaswet is:
+$$p \cdot V = N \cdot k_B \cdot T$$
+
+Met $V_{\text{molecuul}} = \frac{V}{N}$ krijg je:
+$$V_{\text{molecuul}} = \frac{k_B \cdot T}{p}$$
+
+Dit invullen geeft $$V_{\text{molecuul}} = \frac{1{,}38 \times 10^{-23} \times 293}{1{,}0 \times 10^6}$$ $$V_{\text{molecuul}} = 4{,}04 \times 10^{-27}\text{ m}^3$$
+
+$$d = \sqrt[3]{V_{\text{molecuul}}} = \sqrt[3]{4{,}04 \times 10^{-27}}$$
+En dat geeft $$d \approx 1{,}6\text{ nm}$$
 ```
 
 De simulatie die we gaan maken bevat maar twee dimensies. We kunnen het oppervlak per deeltje in deze simulatie daarom kiezen als het zojuist berekende $V_\text{molecuul}^{2/3}$.
@@ -68,7 +77,9 @@ Ook deze heb je hierna nodig.
 ```
 
 ```{solution} ex-recap-2
-### YOUR CODE HERE ###
+De formule hierboven omschrijven en invullen dat $f$ = 2 geeft $$v = \sqrt{\frac{2 k_B T}{m}}$$
+Invullen geeft $$v = \sqrt{\frac{2 \times 1{,}38 \cdot 10^{-23} \times 293}{4{,}81 \cdot 10^{-26}}}$$
+En dit geeft $$v \approx 4 \cdot 10^2\text{ m/s}$$
 ```
 
 ```{exercise} Radius
@@ -88,11 +99,11 @@ Bekijk de waarde van `DT`. Hoe zorgt deze waaarde ervoor dat het onwaarschijnlij
 Onze simulatie modelleert dus een klein systeem zonder rekening te houden met de kracht tussen de luchtmoleculen. Je zult zien dat we toch al behoorlijk wat van de processor vragen om deze berekeningen te doen. Om een meer realistische modelsimulatie te maken is daarom een serieuze uitdaging, die veel wiskunde en programmeerervaring vraagt. Op dit ogenblik wordt dit bijvoorbeeld gevraagd bij een van de eerste opdrachten van het vak 'Computational Physics' van de master Applied Physics. 
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
-BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
-N = 40                         # Aantal deeltjes
-V_0 = 1                        # Startsnelheid van deeltjes
-RADIUS = 0.3                   # Straal van moleculen
-DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+BOX_SIZE_0 = 10                # Hoogte en lengte startvolume (in m)
+N = 40                         # Aantal deeltjes (zonder eenheid) 
+V_0 = 1                        # Startsnelheid van deeltjes (in m/s)
+RADIUS = 0.3                   # Straal van moleculen (in m)
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen (in s)
 ```
 
 ### Particle class
@@ -183,8 +194,7 @@ Leg uit dat d.m.v. onderstaande code de deeltjes allemaal dezelfde snelheid hebb
 ```
 
 ```{solution} ex-recap-5
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+De x-snelheid wordt elke keer willekeurig gekozen, en de y-snelheid wordt daarbij uitgerekend zodat de totale snelheid altijd $V_0$ is. De deeltjes hebben dus allemaal de snelheid $V_0$. De posities van de deeltjes worden random gekozen binnen de randen van de box. Omdat de kans even groot is om op elke willekeurige plek binnen de grenzen te belanden, zijn de deeltjes uniform verdeerld over de box.
 ```
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
@@ -209,8 +219,7 @@ Leg uit hoe er in onderstaande code wordt voorkomen dat de botsing tussen twee d
 ```
 
 ```{solution} ex-recap-6
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+Doordat j altijd 1 groter is dan i controleert de code elk paar deeltjes één keer.
 ```
 
 ```python editable=true slideshow={"slide_type": ""} tags=["NB2_init"]
@@ -319,10 +328,17 @@ create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # voeg de som van de kinetische energie in deze stap toe aan energy_tot 
-    ### YOUR CODE HERE ###
+    tot_E = sum(p.kin_energy for p in particles)
+    energy_tot.append(tot_E)
 
 # plot de figuur van de kinetische energie als functie van de tijd. 
-### YOUR CODE HERE ###
+plt.figure()
+plt.plot(energy_tot,'.')
+plt.xlabel('t')
+plt.ylabel('$E_k$')
+plt.ylim(19.999999999999,20.000000000001)
+plt.show()
+
 ```
 
 ```{exercise} 
@@ -331,8 +347,7 @@ Als je heel nauwkeurig naar de waarde voor de totale kinetische energie kijkt, d
 ```
 
 ```{solution} ex-recap-8
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+De variatie in totale kinetische energie is op de schaal $10^{-12}$, dit komt door afrondingsfouten.
 ```
 
 
@@ -364,6 +379,35 @@ Maak een script waarbij twee deeltjes met dezelfde (absolute) snelheid op een de
 - Voor wie een uitdaging wil: maak een grafiek met het aantal botsingen per tijdseenheid. Dit om bovenstaande benadering verder te verantwoorden.
 ```
 
+```{solution} ex-recap-10
+Deze code houdt bij welke deeltjes al een botsing hebben gehad. Hierdoor kan een deeltje niet meerdere botsingen hebben binnen een tijdstap. Als een deeltje p1 al in de ignore_list staat dan wordt het overgeslagen, en na een botsing tussen p1 en p2 wordt p2 toegevoegd aan de ignore_list. De script zie je hieronder, je ziet dat maar twee deeltjes met elkaar botsen. Dit is een acceptabele benadering doordat in de simulatie er tijdstappen van dt zijn, en in de werkelijkheid is de kans zo goed als 0 dat drie deeltjes op exact dezelfde tijd botsen.
+```
+
+```python
+particles_test = [
+    ParticleClass(m=1.0, v=[ 1.0,  0.0], r=[-0.5, 0.0], R=0.5), # Deeltje 1 (beweegt naar rechts)
+    ParticleClass(m=1.0, v=[-1.0,  0.0], r=[ 0.5, 0.0], R=0.5), # Deeltje 2 (beweegt naar links)
+    ParticleClass(m=1.0, v=[ 0.0,  0.0], r=[ 0.0, 0.0], R=0.5)  # Deeltje 3 (staat stil in het midden)
+]
+
+def handle_collisions_test(particles):
+    ignore_list = []
+    botsingen_teller = 0
+    for i, p1 in enumerate(particles):
+        if p1 in ignore_list:
+            continue
+        for j, p2 in enumerate(particles):
+            if p1 is p2 or p2 in ignore_list:
+                continue                
+            if collide_detection(particles[i], particles[j]):
+                particle_collision(particles[i], particles[j])
+                ignore_list.append(p2)
+                botsingen_teller += 1
+    return botsingen_teller
+
+# Uitvoering van de controle voor deze stap
+print(f"Aantal uitgevoerde botsingen in deze tijdstap: {handle_collisions_test(particles_test)}")
+```
 
 ````{tip} Nog sneller
 Er is een manier om je script nog sneller te maken. 
@@ -426,7 +470,6 @@ t1 = time.perf_counter()
 print(f"Fully vectorized: Time taken for {repeats} dot products of length {L}: {t1 - t0:.4f} seconds")
 
 ```
-
 
 
 ## Brownian motion
@@ -508,6 +551,7 @@ for i in range(N-1):
     pos = Box_length_0*np.random.uniform(-1,1,2)
     particles.append(ParticleClass(m=1.0, v=[vx, vy], r = pos, R=.5,c='blue')) 
 
+#Aanmaken van 1 zwaar deeltje in rust in het midden van de box om Brownian motion te observeren
 particles.append(ParticleClass(m=20.0, v=[0, 0], r = [0, 0], R=.5,c='red')) 
 
 ```
@@ -520,7 +564,7 @@ Voeg voor deze regel goede metadata toe.
 ```
 
 ```{solution} ex-brownian-1
-### YOUR CODE HERE ###
+In de laatste regel wordt het 40ste deeltje gemaakt, wat het zware deeltje is dat in het begin stilstaat in het midden van de box.
 ```
 
 
@@ -543,9 +587,9 @@ plt.ylim(-Box_length_0,Box_length_0)
 
 for particle, particle_object in enumerate(particles):
     plt.plot(particle_object.r[0],particle_object.r[1],color=particle_object.c,marker='.')
-    # plt.arrow(particle_object.r[0],particle_object.r[1], 
-    #           particle_object.v[0],particle_object.v[1], 
-    #           head_width=0.05, head_length=0.1, color='red')
+    plt.arrow(particle_object.r[0],particle_object.r[1], 
+               particle_object.v[0],particle_object.v[1], 
+               head_width=0.05, head_length=0.1, color='red')
 plt.show()
 
 ```
@@ -559,7 +603,7 @@ Hoe wordt er voor gezorgd dat de snelheid van elk deeltje gelijk is?
 ```
 
 ```{solution} ex-brownian-2
-### YOUR CODE HERE ###
+Deze code tekent een snelheidsvector voor elk deeltje. De snelheid in de x en y richting van elk deeltje wordt zo gekozen dat de totale snelheid van elk deeltje $V_0$ is.
 ```
 
 We gaan nu de functies van de simulatie weer aanroepen:
@@ -589,15 +633,15 @@ def particle_collision(p1: ParticleClass, p2: ParticleClass):
     p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
 
 def handle_collisions(particles):
-    ### YOUR CODE HERE ###
+    botsing_teller = 0
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
     num_particles = len(particles)
     for i in range(num_particles):
         for j in range(i+1, num_particles):
             if collide_detection(particles[i], particles[j]):
                 particle_collision(particles[i], particles[j])
-                ### YOUR CODE HERE ###
-
+                botsing_teller += 1
+    return botsing_teller
 ```
 
 In onderstaande code geven we de code voor de simulatie en volgen we de positie van het zware deeltje. 
@@ -607,29 +651,34 @@ In onderstaande code geven we de code voor de simulatie en volgen we de positie 
 track_x = []
 track_y = []
 
-### YOUR CODE HERE ###
+#tracken van een licht deeltje
+track_x_licht = []
+track_y_licht = []
 
-### YOUR CODE HERE ###
+botsingen_per_stap = []
+
 
 for i in range(400):
-    ### YOUR CODE HERE ###
     
     for p in particles:        
         p.update_position()    # Update positie        
         p.boxcollision()         # Wandbotsing werkt per deeltje
         
-    handle_collisions(particles)
-
-    ### YOUR CODE HERE ###
+    aantal = handle_collisions(particles)
+    botsingen_per_stap.append(aantal)
     
     track_x.append(particles[N-1].r[0])
     track_y.append(particles[N-1].r[1])
+
+    track_x_licht.append(particles[0].r[0])
+    track_y_licht.append(particles[0].r[1])
     
-### YOUR CODE HERE ###
 
 plt.figure()
 plt.plot(track_x,track_y,'r')
-### YOUR CODE HERE ###
+plt.plot(track_x_licht,track_y_licht,'b')
+plt.xlabel('x')
+plt.ylabel('y')
 plt.show()
 ```
 
@@ -728,7 +777,7 @@ ani.save("deeltjes.gif", writer="pillow", fps=20)
 ```
 
 ```{solution} ex-brownian-3
-### YOUR CODE HERE ###
+De twee deeltjes ondergaan allebei een willekeurige route doordat ze steeds botsen met andere deeltjes. Je ziet dat het lichte, blauwe deeltje in langere rechte lijnen overal heen en weer schiet, en het zware, zwarte deeltje kleinere en vloeiendere stapjes maakt. Als je de simulatie een aantal keer runt zie je dat de paden helemaal willekeurig zijn, maar wel volgens wat hierboven is beschreven.
 ```
 
 
@@ -742,7 +791,16 @@ Plot hieronder het aantal botsingen als functie van de tijd.
 ```
 
 ```python
-### YOUR CODE HERE ###
+#t = np.arange(0,16,0.04)
+t = np.arange(len(botsingen_per_stap))
+
+plt.figure()
+plt.plot(t,botsingen_per_stap, '.')
+plt.xlabel('t')
+plt.ylabel('Aantal botsingen')
+plt.xlim(0,400)
+plt.ylim(0,10)
+plt.show()
 ```
 
 ```{warning} 🌶 Let op!
